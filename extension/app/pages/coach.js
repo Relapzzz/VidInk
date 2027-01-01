@@ -14,7 +14,7 @@ async function context() {
 export default async function (root) {
   const ready = await aiReady(), note = await aiNote();
   put(root, head('Coach', 'Ask about your channel. It has read your recent uploads and audit, so you don\'t have to explain them.', btn('New chat', async () => { await set('coach', []); go('coach', { n: Date.now() }); })));
-  if (!ready) return void root.append(empty('Coach needs an AI provider', "Chrome's built-in AI is free and private. Gemini has a free tier. Either takes about a minute to set up.", btn('Set up AI', () => go('settings', { s: 'ai' }), { cls: 'pri' })));
+  if (!ready) return void root.append(empty('Coach needs an AI provider', 'Sign in with your ChatGPT account, or use Chrome\'s built-in AI, which is free and private. Either takes about a minute.', btn('Set up AI', () => go('settings', { s: 'ai' }), { cls: 'pri' })));
   const log = h('div.chat', { 'aria-live': 'polite' }), chat = await get('coach'), box = h('textarea.in', { placeholder: 'Ask anything about your channel', 'aria-label': 'Message', style: { 'min-height': '46px', height: '46px' } }), ctx = context().catch((e) => `Channel data unavailable: ${e.message}`);
   const send = btn('Send', () => say(box.value), { cls: 'pri' });
   const bubble = (m) => log.append(m.role === 'user' ? h('div.me', m.content) : rich(m.content));

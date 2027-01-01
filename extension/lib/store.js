@@ -3,7 +3,7 @@ const DEFAULTS = {
   settings: {
     theme: 'system', region: 'US', myChannel: null,
     cardBadges: true, outlierBadges: true, watchPanel: true, searchPanel: true, channelPanel: true, studioPanel: true,
-    notifyUploads: false, notifyMilestones: true, notifyOutliers: true,
+    notifyUploads: false, notifyMilestones: true, notifyOutliers: true, notifyTrends: true, notifyLaunch: true, topics: [],
     dataApiKey: '', oauthClientId: '',
     ai: { provider: 'none', model: '', keys: {}, baseUrl: '' },
   },
@@ -15,6 +15,10 @@ const DEFAULTS = {
   keywordHistory: [],
   analytics: null,  // imported Studio rows
   coach: [],
+  niches: {},       // topic → what is working there, learned from live results
+  brief: null,      // today's trends that fit the channel
+  earn: { hours: null, shorts: null, at: null, log: [], done: {}, joined: false }, // monetization numbers the creator entered
+  tips: {},         // growth tip id → { state: 'done' | 'no', t }
 };
 const S = () => chrome.storage.local;
 const merge = (d, v) => (d && typeof d === 'object' && !Array.isArray(d) && v && typeof v === 'object' ? { ...d, ...v } : v === undefined ? structuredClone(d) : v);

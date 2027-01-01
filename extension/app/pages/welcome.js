@@ -22,7 +22,7 @@ export default async function (root) {
     });
   } }, field('Your channel', input), h('div.row', find, btn('Skip for now', () => go('keywords'), { cls: 'quiet' })));
   put(root, h('div.onb', h('h1', 'See what your channel is really telling you.'),
-    h('p.dim', { style: { 'font-size': '17px' } }, 'Add your channel and VidInk starts keeping track of it. No sign-in, no account. Everything stays in this browser.'), form, out,
+    h('p.dim', { style: { 'font-size': '17px' } }, 'Add your channel and VidInk starts keeping track of it. No sign-in, no account. What it saves stays in this browser.'), form, out,
     field('Audience country', regionSelect(s.region, (region) => update('settings', (x) => ({ ...x, region }))), 'Search results and autocomplete differ by country. Choose where most of your viewers are.'),
     h('ul.stack.sm.small.dim', ['Panels appear on YouTube video, search and channel pages.', 'A writing assistant appears in YouTube Studio when you edit a video.', 'Press / anywhere in this dashboard to search.'].map((t) => h('li.row', icon('check'), t)))));
 }

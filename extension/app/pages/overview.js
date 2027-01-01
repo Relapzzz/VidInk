@@ -1,9 +1,10 @@
 import { h, put, load, stat, xTag, btn, icon, drop, busy, tabs } from '../../ui/ui.js';
 import { columns, lineChart, spark } from '../../ui/charts.js';
 import { get, onChange } from '../../lib/store.js';
-import { yt, track } from '../../lib/rpc.js';
+import { yt, track, live } from '../../lib/rpc.js';
 import { compact, mult, full, ago, rate, plural, shortDate } from '../../lib/format.js';
 import { auditChannel, outlier, nextMilestone, earnings } from '../../lib/score.js';
+import { launchState } from '../../lib/learn.js';
 import { empty, go, section, table, COL, href, vidCell } from '../parts.js';
 
 /** Compare a video with how others on the channel were doing at the same age, where we have readings; else with the median. */
@@ -16,9 +17,33 @@ function headline(ch, latest) {
   return ['Your latest upload is at ', h('span.mark', `${mult(x)} your typical views`), '. A new title or thumbnail is the cheapest thing to try.'];
 }
 
+const KIND = { niche: 'Your niche', search: 'Google', wiki: 'Wikipedia', news: 'News', video: 'Taking off' };
+/** Today's trends that fit this channel. Loads on its own so the page doesn't wait for it. */
+function todayBox() {
+  const box = h('div'), draw = (force) => load(box, async () => {
+    const b = await live.today(force);
+    if (!b?.items.length) return h('p.small.dim', b?.error || 'Nothing new fits your topics today. Check Trending for the wider picture.');
+    return h('div.stack', h('div.list', b.items.slice(0, 6).map((i) => h('div.row.between.top', h('div', h('a', { href: i.kind === 'news' ? i.url : i.kind === 'video' ? href('video', { id: i.id }) : href('keywords', { q: i.q }), ...(i.kind === 'news' && { target: '_blank', rel: 'noopener noreferrer' }) }, h('b.clip2', i.title)), h('p.small.dim', i.why)), h('span.tag', { style: { flex: 'none' } }, KIND[i.kind])))), h('div.row.between', h('a.small', { href: '#trends' }, 'See everything trending'), h('a.small', { href: '#settings?s=general', title: `Based on: ${b.topics.slice(0, 3).join(', ')}` }, 'Wrong topics?'), h('span.small.dim', `Updated ${ago(b.at)}`)));
+  }, h('p.small.dim', 'Checking your niche, the news and Google Trends.'));
+  draw(false);
+  return section('Trending for you today', null, box);
+}
+/** The newest upload against earlier ones at the same age. */
+function launchBox(rec) {
+  const l = launchState(rec.videos || {});
+  if (!l) return null;
+  const age = l.hours < 48 ? plural(Math.round(l.hours), 'hour') : plural(Math.round(l.hours / 24), 'day');
+  const say = l.x == null ? `${compact(l.views)} views after ${age}. VidInk compares launches once it has watched three of yours (${l.peers} so far). Keep the browser open in the first days to help it learn.`
+    : l.x >= 1.3 ? `${mult(l.x)} what your earlier videos had at this age. Reply to comments and line up the follow-up.` : l.x >= 0.7 ? 'In line with your earlier videos at this age.'
+      : l.hours < 24 ? `${mult(l.x)} what your earlier videos had at this age. Give it a full day before you change anything.` : `${mult(l.x)} what your earlier videos had at this age. If its click rate in Studio is below your usual, try a clearer title or thumbnail. If people leave early, save that lesson for the next one.`;
+  return section('Launch watch', null, h('div.stack.sm', h('a', { href: href('video', { id: l.id }) }, h('b.clip2', l.title)), h('p.small', say), l.points.length > 3 && lineChart([{ name: 'Views', points: l.points.map(([x, y]) => ({ x, y })) }], { height: 130, xfmt: (x) => `${Math.round(x)}h`, zero: true }), h('a.small', { href: href('titles', { t: l.title }) }, 'Try other titles')));
+}
+
 export default async function (root) {
   const { myChannel } = await get('settings');
   if (!myChannel) return void put(root, empty('Start with your channel', 'Add it once and this page shows how each upload is doing, what changed since yesterday, and what to fix next.', btn('Add my channel', () => go('welcome'), { cls: 'pri' }), btn('Just research', () => go('keywords'))));
+  const todayEl = todayBox();
+  live.launch().catch(() => {});
   const draw = () => load(root, async () => {
     const ch = await yt.channel(myChannel, 1);
     const details = await yt.videos(ch.videos.slice(0, 12).map((v) => v.id));
@@ -41,7 +66,8 @@ export default async function (root) {
         h('section', tabs([['uploads', 'Views per upload'], ['subs', 'Subscribers'], ['views', 'Total views']], pick), h('div', { style: { 'margin-top': '16px' } }, charts)),
         section('Latest uploads', null, table(all.slice(0, 40), [COL.video, COL.views, COL.vph, { label: 'Growth', cell: (v) => spark((rec.videos[v.id]?.points || []).map((p) => p[1])) }, COL.x], { limit: 10 }))),
       h('div.stack.lg',
-        h('div.panel.stack', h('div.row', { style: { gap: '16px' } }, drop(a.score, 74), h('div', h('h2', 'Do next'), h('a.small', { href: '#audit' }, 'See the full audit'))),
+        todayEl, launchBox(rec),
+        h('div.panel.stack', h('div.row', { style: { gap: '16px' } }, drop(a.score, 74), h('div', h('h2', 'Do next'), h('a.small', { href: '#grow' }, 'See all your growth tips'))),
           h('ol.list', a.factors.filter((f) => f.fix).sort((p, q) => (100 - q.score) * q.weight - (100 - p.score) * p.weight).slice(0, 3).map((f) => h('li', h('b', f.name), h('p.small.dim', f.fix))))),
         section('Recent swaps', 'When you change a title or thumbnail, VidInk logs the views per hour before and after.', changes.length ? h('div.list', changes.map((c) => h('div.small', h('b', c.type === 'title' ? 'Title changed' : 'Thumbnail changed'), h('div.clip', c.title), h('span.dim', ago(c.t))))) : h('p.small.dim', 'No swaps seen yet.'), h('a.small', { href: '#competitors?t=changes' }, 'Open the change log')))));
   });

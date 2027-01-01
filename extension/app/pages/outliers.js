@@ -13,13 +13,13 @@ export const card = (v) => h('article.card', h('a.th', { href: href('video', { i
 
 export async function findOutliers(q, when) {
   const lists = await Promise.all([yt.search(q, when, 2), yt.search(q, when === 'weekTop' ? 'week' : when === 'monthTop' ? 'month' : 'any', 2)]), seen = new Set();
-  const vids = lists.flatMap((l) => l.videos).filter((v) => !v.live && v.views >= 1000 && v.channelId && !seen.has(v.id) && seen.add(v.id)).slice(0, 60);
+  const vids = lists.flatMap((l) => l.videos).filter((v) => !v.live && !v.streamed && v.views >= 1000 && v.channelId && !seen.has(v.id) && seen.add(v.id)).slice(0, 60);
   const base = new Map(await Promise.all(uniq(vids.map((v) => v.channelId)).map(async (id) => [id, await yt.baseline(id).catch(() => null)])));
   return vids.map((v) => ({ ...v, x: base.get(v.channelId)?.n >= 5 ? outlier(v.views, base.get(v.channelId).median) : null, subs: base.get(v.channelId)?.subs })).filter((v) => v.x != null).sort((a, b) => b.x - a.x);
 }
 async function fromTracked(ids, when) {
   const max = { weekTop: 168, monthTop: 730, yearTop: 8766 }[when], ch = await Promise.all(ids.map((id) => yt.channel(id).catch(() => null)));
-  return ch.filter(Boolean).flatMap((c) => c.videos.filter((v) => !v.live && v.ageHours <= max).map((v) => ({ ...v, channel: c.title, channelId: c.id, subs: c.subs, x: outlier(v.views, c.medianViews) }))).sort((a, b) => b.x - a.x);
+  return ch.filter(Boolean).flatMap((c) => c.videos.filter((v) => !v.live && !v.streamed && v.ageHours <= max).map((v) => ({ ...v, channel: c.title, channelId: c.id, subs: c.subs, x: outlier(v.views, c.medianViews) }))).sort((a, b) => b.x - a.x);
 }
 
 export default async function (root, { q, when = 'monthTop', src = 'search' }) {

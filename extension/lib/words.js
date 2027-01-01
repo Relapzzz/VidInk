@@ -1,6 +1,6 @@
 // Small text toolkit: tokens, phrases, sentiment.
 export const STOP = new Set('a an the and or but if of to in on for with at by from as is are was were be been being it its this that these those i im you youre hes shes theyre thats whats lets cant wont didnt doesnt isnt wasnt he she we they me my your our their his her them us do does did done have has had not no so just can will would could should what when where who why how all any more most some such than too very s t don re ve ll m d into about out up down over off again then once here there both each few other own same only now im ive youre dont video videos watch like get got one also because really'.split(' '));
-export const tokens = (s) => (String(s).toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’+#]*/gu) || []).map((w) => w.replace(/['’]s$/, ''));
+export const tokens = (s) => (String(s).toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’+#]*/gu) || []).map((w) => w.replace(/['’]s$/, ''));
 export const keywords = (s) => tokens(s).filter((w) => w.length > 1 && !STOP.has(w));
 
 const filler = (w) => STOP.has(w.replace(/['’]/g, ''));
@@ -54,4 +54,16 @@ export function sentiment(s) {
 export function isName(phrase, channelTitle) {
   const name = tokens(channelTitle), joined = name.join('');
   return tokens(phrase).some((w) => name.includes(w) || joined === w || name.some((n) => n.length > 4 && w.length > 4 && (n.startsWith(w.slice(0, 4)) && Math.abs(n.length - w.length) <= 1)));
+}
+
+const WRITING = { latin: /\p{Script=Latin}/gu, cyrillic: /\p{Script=Cyrillic}/gu, arabic: /\p{Script=Arabic}/gu, hebrew: /\p{Script=Hebrew}/gu, greek: /\p{Script=Greek}/gu, devanagari: /\p{Script=Devanagari}/gu, bengali: /\p{Script=Bengali}/gu, tamil: /\p{Script=Tamil}/gu, telugu: /\p{Script=Telugu}/gu, kannada: /\p{Script=Kannada}/gu, malayalam: /\p{Script=Malayalam}/gu, gujarati: /\p{Script=Gujarati}/gu, gurmukhi: /\p{Script=Gurmukhi}/gu, sinhala: /\p{Script=Sinhala}/gu, thai: /\p{Script=Thai}/gu, korean: /\p{Script=Hangul}/gu, eastasian: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu };
+/** The writing systems that make up a real share of some text. */
+export function scripts(text, share = 0.15) {
+  const n = Object.entries(WRITING).map(([k, re]) => [k, (text.match(re) || []).length]), all = n.reduce((s, [, c]) => s + c, 0);
+  return new Set(n.filter(([, c]) => all && c / all >= share).map(([k]) => k));
+}
+/** Videos written the way `sample` is. A title mostly in a script the channel never uses is for a different audience. */
+export function sameScript(vids, sample) {
+  const mine = scripts(sample || '');
+  return mine.size ? vids.filter((v) => [...scripts(v.title, 0.3)].every((s) => mine.has(s))) : vids;
 }

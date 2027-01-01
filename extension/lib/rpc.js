@@ -15,4 +15,5 @@ const ns = (name) => new Proxy({}, {
 export const yt = ns('yt');
 export const ai = ns('ai');
 export const track = ns('track');
+export const live = ns('live');
 export const openApp = (hash = '') => chrome.runtime.sendMessage({ open: hash });

@@ -4,7 +4,7 @@ import { get, update, uid } from './store.js';
 import { compact, dayKey, mult } from './format.js';
 import { MILESTONES, outlier } from './score.js';
 
-const MAX_SNAPS = 400, MAX_POINTS = 60;
+const MAX_SNAPS = 400, MAX_POINTS = 120;
 
 /** Perceptual hash plus a small preview, so a swapped thumbnail is noticed and can be shown later. */
 async function thumbPrint(id) {
@@ -33,7 +33,7 @@ export async function add(input, mine = false) {
     return all;
   });
   if (mine) await update('settings', (s) => ({ ...s, myChannel: ch.id }));
-  await refresh(ch.id);
+  await refresh(ch.id).catch((e) => console.warn('VidInk first reading', e.message)); // it's saved; the next scheduled check fills this in
   return ch.id;
 }
 export async function remove(id) {

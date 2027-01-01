@@ -4,6 +4,7 @@ import { compact, ago, rate, duration, full } from '../lib/format.js';
 import { thumb } from '../lib/parse.js';
 import { update, uid, get } from '../lib/store.js';
 import * as aiLib from '../lib/ai.js';
+import { USAGE_URL } from '../lib/chatgpt.js';
 
 export const go = (page, params) => { location.hash = page + (params ? '?' + new URLSearchParams(params) : ''); };
 export const href = (page, params) => `#${page}${params ? '?' + new URLSearchParams(params) : ''}`;
@@ -51,6 +52,7 @@ export async function myChannelId() { return (await get('settings')).myChannel; 
 /** AI button row: runs when a provider is ready, otherwise points to Settings. */
 export async function aiNote(alt) {
   const s = await aiLib.status().catch((e) => ({ ready: false, reason: e.message }));
+  if (s.ready && (await get('settings')).ai.provider === 'chatgpt') return h('p.small.dim', 'Using ChatGPT plan. ', h('a', { href: USAGE_URL, target: '_blank', rel: 'noopener' }, 'Manage usage'));
   if (s.ready) return s.download ? h('p.small.dim', "Chrome downloads its AI model the first time you use it, which can take several minutes.") : null;
   return h('p.small.dim', `${s.reason} ${alt || ''} `, h('a', { href: '#settings?s=ai' }, 'Set up AI'));
 }

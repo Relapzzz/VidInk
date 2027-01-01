@@ -1,6 +1,6 @@
 {
   "name": "vidink",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Free, private YouTube research and optimization toolkit (Chrome extension, Manifest V3)",
   "type": "module",

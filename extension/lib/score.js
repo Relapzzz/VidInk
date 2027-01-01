@@ -1,5 +1,6 @@
 // Scoring. Every function returns its inputs and reasons beside the number, so the UI can show its working.
 import { clamp, scale, mean, median, sum, groupCount, isNum, compact, mult, full } from './format.js';
+import { displayLength, titleFit } from './learn.js';
 import { keywords, tokens, overlap, commonPhrases, sentiment, STOP } from './words.js';
 
 export const grade = (s) => (s >= 75 ? 'good' : s >= 45 ? 'ok' : 'bad');
@@ -48,22 +49,36 @@ export function scoreKeyword(kw, { top, fresh, suggestions = [], total = null, m
 /* ---------- titles ---------- */
 const POWER = new Set('best worst secret secrets mistake mistakes easy simple fast quick ultimate proven free hidden truth real actually finally stop never always avoid insane crazy shocking surprising perfect complete beginner beginners cheap expensive rare banned impossible genius honest exposed warning powerful brutal tiny giant massive'.split(' '));
 const CURIOSITY = /\b(why|how|what happens|this is|i tried|i built|i spent|i made|nobody|no one|the truth|you didn't know|before you|vs\.?|versus|until|without|but|instead)\b/i;
-export function scoreTitle(title, keyword = '') {
-  const t = title.trim(), len = [...t].length, words = tokens(t);
+const ENGLISH = new Set('the and of to is how with you your my for this that i what why when are was it from they we not best'.split(' '));
+const OTHER = new Set('de la el los las un una unos para con por que como cómo más está der die das und ist ich nicht wie ein eine mit für auf le les des et pour est avec dans il di che per non sono o os em não com uma ka ki ke ko hai kaise kya mein se aur nahi bhi yang dan untuk dengan cara ini ve bir için nasıl ang ng sa mga при как что это для'.split(' '));
+/** Word lists here are English, so they're only used on English titles. */
+export function isEnglish(t) {
+  const letters = t.match(/\p{L}/gu) || [], latin = t.match(/[a-z]/gi) || [];
+  if (letters.length && latin.length / letters.length < 0.8) return false;
+  const w = tokens(t), en = w.filter((x) => ENGLISH.has(x)).length, other = w.filter((x) => OTHER.has(x)).length;
+  return other === 0 || en > other;
+}
+/** @param profile what is working in this niche right now (see learn.js), when known */
+export function scoreTitle(title, keyword = '', profile = null) {
+  const t = title.trim(), chars = [...t].length, len = displayLength(t), words = tokens(t), english = isEnglish(t);
   if (!t) return { score: 0, factors: [], length: 0 };
+  const open = (english && CURIOSITY.test(t)) || /[?？؟]/.test(t), digits = /\p{N}/u.test(t);
   const caps = (t.match(/\b[A-Z]{3,}\b/g) || []).length, wc = t.split(/\s+/).length;
   const power = words.filter((w) => POWER.has(w));
   const kwPos = keyword ? t.toLowerCase().indexOf(keyword.toLowerCase()) : -1;
   const kwMatch = keyword ? overlap(keyword, t) : 0;
   const factors = [
-    { name: 'Length', weight: 20, score: len < 20 ? 35 : len <= 60 ? 100 : len <= 70 ? 75 : len <= 100 ? 40 : 0, note: len > 100 ? `${len} characters. YouTube's limit is 100.` : len > 60 ? `${len} characters. Phones cut titles off near 60.` : len < 20 ? `${len} characters. There's room to say why it's worth watching.` : `${len} characters. Shows in full almost everywhere.` },
-    { name: 'Specific', weight: 18, score: /\d/.test(t) ? 100 : words.filter((w) => !STOP.has(w) && w.length > 4).length >= 3 ? 65 : 30, note: /\d/.test(t) ? 'Has a number, which makes the promise concrete.' : 'A number, name or result would make the promise concrete.' },
-    { name: 'Curiosity', weight: 20, score: CURIOSITY.test(t) || /\?$/.test(t) ? 100 : 35, note: CURIOSITY.test(t) || /\?$/.test(t) ? 'Opens a question the viewer wants answered.' : 'States a topic but leaves no open question. Try a contrast, a stake or a "why".' },
-    { name: 'Pull', weight: 14, score: power.length === 0 ? 35 : power.length <= 2 ? 100 : 55, note: power.length === 0 ? 'No strong words. One is enough.' : power.length <= 2 ? `Strong wording: ${power.join(', ')}.` : `Several strong words (${power.join(', ')}) can read as hype.` },
+    { name: 'Length', weight: 20, score: chars > 100 ? 0 : len < 20 ? 35 : len <= 60 ? 100 : len <= 70 ? 75 : 40, note: chars > 100 ? `${chars} characters. YouTube's limit is 100.` : len > 60 ? `${len} characters. Phones cut titles off near 60.` : len < 20 ? `${len} characters. There's room to say why it's worth watching.` : `${len} characters. Shows in full almost everywhere.` },
+    { name: 'Specific', weight: 18, score: digits ? 100 : !english ? 60 : words.filter((w) => !STOP.has(w) && w.length > 4).length >= 3 ? 65 : 30, note: digits ? 'Has a number, which makes the promise concrete.' : 'A number, name or result would make the promise concrete.' },
+    { name: 'Curiosity', weight: english ? 20 : open ? 10 : 0, score: open ? 100 : 35, note: open ? 'Opens a question the viewer wants answered.' : 'States a topic but leaves no open question. Try a contrast, a stake or a "why".' },
+    { name: 'Pull', weight: english ? 14 : 0, score: power.length === 0 ? 35 : power.length <= 2 ? 100 : 55, note: power.length === 0 ? 'No strong words. One is enough.' : power.length <= 2 ? `Strong wording: ${power.join(', ')}.` : `Several strong words (${power.join(', ')}) can read as hype.` },
     { name: 'Easy to read', weight: 14, score: clamp(100 - (caps > 1 ? caps * 18 : 0) - (/[!?]{2,}/.test(t) ? 25 : 0) - Math.max(0, wc - 12) * 10 - ((t.match(/[|•]/g) || []).length * 12)), note: caps > 1 ? `${caps} words in capitals is harder to scan.` : wc > 12 ? `${wc} words. Shorter reads faster in a feed.` : 'Quick to scan.' },
   ];
   if (keyword) factors.push({ name: 'Keyword', weight: 14, score: kwPos >= 0 ? (kwPos < 25 ? 100 : 80) : kwMatch * 60, note: kwPos >= 0 ? (kwPos < 25 ? 'Your keyword is near the front.' : 'Has your keyword, but late. Move it forward if it still reads well.') : kwMatch > 0.5 ? 'Most keyword words are here, though not as a phrase.' : `"${keyword}" isn't in the title.` });
-  return { score: weighted(factors), factors, length: len };
+  const fit = titleFit(t, profile), say = (x, lead) => x && `${lead} ${x.name}. Videos with that typically got ${mult(x.x)} their channel's usual views, against ${mult(x.base)} without.`;
+  if (fit) factors.push({ name: 'Fits what is working now', weight: 18, score: fit.score, note: [`Based on this week's videos about "${profile.topic}".`, say(fit.good[0], 'Yours has'), say(fit.off[0], fit.off[0]?.lift >= 1.25 ? 'Missing:' : 'Yours has')].filter(Boolean).join(' ') });
+  const used = factors.filter((f) => f.weight > 0);
+  return { score: weighted(used), factors: used, length: chars, english };
 }
 
 const TPL = [
@@ -136,11 +151,11 @@ export function auditChannel(ch, details = []) {
   const factors = [
     viewsPerSub != null && f('Reach beyond subscribers', scale(Math.log10(viewsPerSub + 0.1), -0.3, 1.5), 20, `A typical video gets views equal to ${viewsPerSub.toFixed(1)}% of your subscribers.`, 'Your packaging may only speak to existing fans. Test titles a stranger would understand.'),
     trend != null && f('Momentum', scale(Math.log2(trend), -1.5, 0.8), 18, `The last 90 days run at ${mult(trend)} the months before.`, 'Recent uploads trail older ones. Return to the topics in your wins list.'),
-    perMonth != null && f('Upload pace', scale(Math.log10(perMonth + 0.1), -0.7, 0.7), 12, `${perMonth.toFixed(1)} uploads a month.`, 'Pick a pace you can hold. Steady beats bursts.'),
-    gap.n >= 4 && f('Consistency', clamp(100 - gap.cv * 60), 8, `Gaps between uploads average ${gap.mean.toFixed(0)} days, give or take ${gap.sd.toFixed(0)}.`, 'Gaps vary a lot. Bank a video or two to smooth them out.'),
+    perMonth != null && f('Upload pace', scale(Math.log10(perMonth + 0.1), -1, 0.3), 5, `${perMonth.toFixed(1)} uploads a month. YouTube advises quality over frequency.`, 'Pick a pace you can hold without rushing the videos.'),
+    gap.n >= 4 && f('Consistency', clamp(115 - gap.cv * 50), 3, `Gaps between uploads average ${gap.mean.toFixed(0)} days, give or take ${gap.sd.toFixed(0)}.`, "Gaps vary a lot. Breaks don't count against you, but regular viewers like knowing when to expect you."),
     titleAvg != null && f('Titles', titleAvg, 14, `Your last ${Math.min(vids.length, 30)} titles average ${Math.round(titleAvg)}.`, 'Run upcoming titles through Title lab first.'),
     seoAvg != null && f('Search basics', seoAvg, 14, `Titles, descriptions, tags and chapters average ${Math.round(seoAvg)}.`, seo.length ? `Start with "${seo.slice().sort((a, b) => a.score - b.score)[0].title}".` : ''),
-    eng != null && f('Engagement', scale(eng, 0.5, 6), 8, `${eng.toFixed(1)}% of viewers like the video.`, 'Ask one specific question per video instead of a general "like and subscribe".'),
+    eng != null && f('Engagement', scale(eng, 0.5, 6), 8, `Likes and comments add up to ${eng.toFixed(1)}% of views.`, 'Ask one specific question per video instead of a general "like and subscribe".'),
     f('Channel page', (ch.banner ? 30 : 0) + (ch.keywords?.length ? 20 : 0) + scale((ch.fullDescription || ch.description || '').length, 0, 300) * 0.35 + (ch.links ? 15 : 0), 6, `${ch.banner ? 'Banner set' : 'No banner'}, ${ch.keywords?.length || 0} channel keywords, ${(ch.fullDescription || '').length}-character description.`, 'Fill in the banner, a clear description and channel keywords in Studio.'),
   ].filter(Boolean);
   const wins = withX.filter((v) => v.x >= 1.5).sort((a, b) => b.x - a.x).slice(0, 6), flops = withX.filter((v) => v.x < 0.5 && v.ageHours > 168).sort((a, b) => a.x - b.x).slice(0, 6);

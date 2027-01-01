@@ -3,24 +3,13 @@ import { get } from '../../lib/store.js';
 import { yt } from '../../lib/rpc.js';
 import { ask as aiAsk, SYSTEM, wrap } from '../../lib/ai.js';
 import { compact, mult, uniq } from '../../lib/format.js';
-import { outlier, templateTitles, focusKeyword } from '../../lib/score.js';
-import { commonPhrases, isName } from '../../lib/words.js';
+import { outlier, templateTitles } from '../../lib/score.js';
+import { channelTopics } from '../../lib/topics.js';
 import { head, ask, go, section, savePlan, aiNote, aiReady, href, ytLink, empty } from '../parts.js';
 import { findOutliers } from './outliers.js';
 
-/**
- * What the channel is about, never its own name. Repeated phrases are the best sign; after that, repeated
- * single words; then the subject of its best video.
- */
-async function myTopics(id) {
-  const ch = await yt.channel(id), d = await yt.videos(ch.videos.slice(0, 12).map((v) => v.id));
-  const texts = [...ch.videos.map((v) => v.title), ...d.map((v) => v.tags.join(' . ')), ...d.map((v) => v.tags.join(' . ')), (ch.keywords || []).join(' . ')];
-  const found = commonPhrases(texts, { min: 2, limit: 60, sizes: [3, 2, 1] }).map(([t]) => t).filter((t) => !isName(t, ch.title) && t.length > 3 && !VAGUE.test(t));
-  const multi = found.filter((t) => t.includes(' ')), single = found.filter((t) => !t.includes(' ')), best = d.slice().sort((a, b) => b.views - a.views).map((v) => focusKeyword(v)).filter((t) => t && !isName(t, ch.title));
-  return { ch, topics: uniq([...multi, ...single, ...best]).slice(0, 8) };
-}
-const VAGUE = /^(thing|things|people|time|times|year|years|day|days|life|make|made|need|know|want|best|better|first|last|next|new|good|great|every|ever|never|actually|begging|please|this|20\d\d|youtube|youtuber|vlog|shorts?)$/;
-const idea = (title, why, plan, extra) => h('div.row.between.top', { style: { gap: '16px' } }, h('div.stack.sm', h('b', title), h('p.small.dim', why)), h('div.row', { style: { flex: 'none' } }, extra, btn('Save', () => savePlan({ title, ...plan }), { ic: 'plus', cls: 'sm' })));
+export const myTopics = async (id) => channelTopics(yt, id, (await get('settings')).topics);
+export const idea = (title, why, plan, extra) => h('div.row.between.top', { style: { gap: '16px' } }, h('div.stack.sm', h('b', title), h('p.small.dim', why)), h('div.row', { style: { flex: 'none' } }, extra, btn('Save', () => savePlan({ title, ...plan }), { ic: 'plus', cls: 'sm' })));
 
 export default async function (root, { q }) {
   const { myChannel } = await get('settings'), out = h('div'), note = await aiNote('Ideas below still come from live data.');

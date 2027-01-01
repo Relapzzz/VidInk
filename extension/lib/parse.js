@@ -1,5 +1,6 @@
 // Pure parsers for YouTube's web responses. No network, no chrome.*: fully unit-testable.
 import { parseCount, parseAge, parseDuration } from './format.js';
+import { keywords } from './words.js';
 
 /** Collect every value stored under `key`, anywhere in the tree. */
 export function findAll(o, key, out = []) {
@@ -44,6 +45,7 @@ export function parseVideoRenderer(r) {
     ageHours: parseAge(ageText),
     seconds: parseDuration(text(r.lengthText)),
     live: /watching/i.test(text(r.viewCountText)),
+    streamed: /^streamed/i.test(ageText),
     snippet: text(r.detailedMetadataSnippets?.[0]?.snippetText),
   });
 }
@@ -63,8 +65,16 @@ export function parseLockup(l) {
     ageHours: parseAge(ageText),
     seconds: parseDuration(badges.find((b) => /^\d+:\d/.test(b || ''))),
     live: /watching/i.test(viewsText || ''),
+    streamed: /^streamed/i.test(ageText),
     upcoming: badges.some((b) => /upcoming|premiere/i.test(b || '')),
   });
+}
+
+/** Channel name and ID from a card in the newer format. */
+export function lockupChannel(l) {
+  const id = findAll(l, 'browseId').find((b) => /^UC[\w-]{22}$/.test(b)) || '';
+  const first = text(l.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text);
+  return { channelId: id, channel: /\bviews?\b|\bago\b/i.test(first) ? '' : first };
 }
 
 export function parseShort(s) {
@@ -75,7 +85,10 @@ export function parseShort(s) {
 
 export function parseSearch(json) {
   const seen = new Set();
-  const videos = findAll(json, 'videoRenderer').map(parseVideoRenderer).filter((v) => v.id && !seen.has(v.id) && seen.add(v.id));
+  const once = (v) => v?.id && v.title && !seen.has(v.id) && seen.add(v.id);
+  let videos = findAll(json, 'videoRenderer').map(parseVideoRenderer).filter(once);
+  // YouTube is moving its pages to a newer card format. Read that too, so search survives the switch.
+  if (!videos.length) videos = findAll(json, 'lockupViewModel').map((l) => { const v = parseLockup(l); return v && { ...v, ...lockupChannel(l), verified: false }; }).filter(once);
   return {
     videos,
     shorts: findAll(json, 'shortsLockupViewModel').map(parseShort),
@@ -210,6 +223,46 @@ export function parseVideoList(json) {
 
 const unxml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
 /** Channel RSS: exact views, likes and publish times for the latest 15 uploads. (Service workers have no DOMParser.) */
+/** Google Trends' daily list: [{ title, traffic, at, news: [{ title, url, source }] }]. `at` is when the list was made, not when a search took off. */
+export function parseTrends(xml) {
+  const g = (s, tag) => unxml((s.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))?.[1] || '').replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '')).trim();
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, e]) => {
+    const at = Date.parse(g(e, 'pubDate'));
+    const news = [...e.matchAll(/<ht:news_item>([\s\S]*?)<\/ht:news_item>/g)].map(([, n]) => ({ title: g(n, 'ht:news_item_title'), url: g(n, 'ht:news_item_url'), source: g(n, 'ht:news_item_source') }));
+    return { title: g(e, 'title'), traffic: g(e, 'ht:approx_traffic'), at: Number.isFinite(at) ? at : null, news: news.filter((n) => n.title && /^https:\/\//.test(n.url)) };
+  }).filter((t) => t.title);
+}
+/** Google News feed: [{ title, source, url, at }] */
+export function parseNews(xml) {
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, e]) => {
+    const g = (tag) => unxml(unxml((e.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`))?.[1] || '').replace(/^<!\[CDATA\[|\]\]>$/g, ''))).trim(), source = g('source'), at = Date.parse(g('pubDate'));
+    const title = g('title');
+    return { title: source && title.endsWith(` - ${source}`) ? title.slice(0, -source.length - 3) : title, source, url: g('link'), at: Number.isFinite(at) ? at : null };
+  }).filter((n) => n.title && /^https:\/\//.test(n.url));
+}
+/** Put headlines about the same event together, biggest story first. */
+export function clusterNews(list) {
+  const groups = [];
+  for (const n of list) {
+    const k = new Set(keywords(n.title)), g = k.size >= 3 && groups.find((x) => { const same = [...k].filter((w) => x.words.has(w)).length; return same >= 3 && same / Math.min(k.size, x.words.size) >= 0.5; });
+    if (g) { g.items.push(n); } else groups.push({ words: k, items: [n] });
+  }
+  return groups.map(({ items }) => ({ ...items[0], at: Math.max(...items.map((i) => i.at || 0)) || null, outlets: new Set(items.map((i) => i.source)).size })).sort((a, b) => b.outlets - a.outlets || (b.at || 0) - (a.at || 0));
+}
+/** Wikipedia's most-read list, without site pages and adult titles. */
+export function parseWiki(json) {
+  return (json.items?.[0]?.articles || []).filter((a) => !/^(Main_Page|.*Main_Page|-|\.)|^(Special|Wikipedia|Portal|File|Category|Help|Template|User|Talk|Draft)([ _]talk)?:|xxx|porn|hentai|sex(ual)?_|xnxx|xhamster/i.test(a.article) && /^[a-z-]+\.wikipedia$/.test(a.project || 'en.wikipedia'))
+    .map((a) => ({ title: a.article.replace(/_/g, ' '), views: a.views_ceil ?? a.views ?? 0, url: `https://${a.project || 'en.wikipedia'}.org/wiki/${encodeURIComponent(a.article)}` }));
+}
+/** Partner Program minimums from YouTube's Help page. Returns null unless every number is found and makes sense. */
+export function parseRules(html) {
+  const t = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|[\u200b-\u200d\ufeff]/g, ' ').replace(/\s+/g, ' ');
+  const num = (s) => { const m = s?.match(/([\d.,]+)\s*(million|billion)?/i); return m ? parseFloat(m[1].replace(/,/g, '')) * (/million/i.test(m[2] || '') ? 1e6 : /billion/i.test(m[2] || '') ? 1e9 : 1) : null; };
+  // The name also appears in running text, so take the mention that is followed straight away by a subscriber count.
+  const level = (from) => { const i = [...t.matchAll(new RegExp(from, 'g'))].map((m) => m.index).find((x) => /^.{0,60}?[\d.,]+ subscribers/.test(t.slice(x + from.length, x + from.length + 90))); if (i == null) return null; const s = t.slice(i, i + 420), f = (re) => num(s.match(re)?.[1]); return { subs: f(/([\d.,]+) subscribers/), uploads: f(/([\d.,]+) (?:valid )?public uploads/), hours: f(/([\d.,]+) qualified (?:public )?watch hours/), shorts: f(/([\d.,]+ (?:million|billion)?) ?qualified (?:public )?Shorts views/) }; };
+  const a = level('Channel memberships'), b = level('Ad revenue'), ok = (l) => l && l.subs >= 1 && l.subs <= 1e5 && l.hours >= 1 && l.hours <= 1e5 && l.shorts >= 1000 && l.shorts <= 1e9;
+  return ok(a) && ok(b) && a.subs <= b.subs ? [{ name: 'Memberships and fan funding', ...a, uploads: a.uploads || 0 }, { name: 'Ad revenue', ...b, uploads: b.uploads || 0 }] : null;
+}
 export function parseFeed(xml) {
   return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => {
     const g = (re) => e.match(re)?.[1];

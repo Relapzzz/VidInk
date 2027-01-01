@@ -1,0 +1,46 @@
+VidInk: a free YouTube research and optimization extension
+Works in Chrome, Edge, Brave and other Chromium browsers on a computer.
+
+
+INSTALL (about 2 minutes)
+
+1. Unzip this file. On Windows, right-click it and choose "Extract All".
+2. Move the "VidInk" folder somewhere you'll keep it, such as Documents.
+   The browser runs VidInk from that folder, so don't delete or move it later.
+3. Open your browser's extensions page:
+     Chrome or Brave:  chrome://extensions
+     Edge:             edge://extensions
+4. Turn on "Developer mode".
+5. Click "Load unpacked" and choose the "VidInk" folder.
+6. VidInk opens. Add your YouTube channel and you're set.
+
+If YouTube was already open, refresh it to see VidInk there.
+
+
+TURN ON AI (optional)
+
+Open VidInk, go to Settings, then AI, choose "ChatGPT" and click
+"Continue with ChatGPT". Sign in with your own ChatGPT account.
+You don't need an API key. Requests count towards your ChatGPT plan's limits.
+
+VidInk signs out of ChatGPT when you close the browser, so you'll click
+"Continue with ChatGPT" again next time. Everything except AI works without it.
+
+
+UPDATING
+
+Replace the files in your "VidInk" folder with the new ones, then press the
+reload icon on VidInk's card on the extensions page. Your data is kept.
+
+
+GOOD TO KNOW
+
+- VidInk refreshes its trends and YouTube's monetization rules by itself. If
+  something stops working, open Settings, then Health check, to see why.
+- VidInk has no server. Your saved data stays in your browser. If you turn on
+  AI, what you ask it to work on is sent to the AI service you chose. To find
+  trends, it searches YouTube and Google News for your channel's topics.
+- Your browser may remind you that developer mode extensions are on. That's
+  normal for extensions installed from a folder.
+- Search demand and earnings are estimates. YouTube doesn't publish them.
+- VidInk isn't made by or connected with YouTube, Google or OpenAI.

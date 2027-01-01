@@ -5,9 +5,9 @@ import { yt } from '../lib/rpc.js';
 import { go } from './parts.js';
 
 const NAV = [
-  ['Channel', [['overview', 'Overview', 'home'], ['audit', 'Audit', 'audit'], ['analytics', 'Analytics', 'chart']]],
-  ['Research', [['keywords', 'Keywords', 'search'], ['outliers', 'Outliers', 'flame'], ['ideas', 'Ideas', 'bulb'], ['competitors', 'Competitors', 'users'], ['video', 'Video inspector', 'video'], ['comments', 'Comments', 'chat']]],
-  ['Create', [['titles', 'Title lab', 'title'], ['thumbs', 'Thumbnail lab', 'image'], ['describe', 'Description & tags', 'text'], ['script', 'Script', 'script'], ['coach', 'Coach', 'spark']]],
+  ['Channel', [['overview', 'Overview', 'home'], ['grow', 'Growth tips', 'grow'], ['monetize', 'Monetization', 'money'], ['audit', 'Audit', 'audit'], ['analytics', 'Analytics', 'chart']]],
+  ['Research', [['trends', 'Trending', 'trend'], ['keywords', 'Keywords', 'search'], ['outliers', 'Outliers', 'flame'], ['ideas', 'Ideas', 'bulb'], ['competitors', 'Competitors', 'users'], ['video', 'Video inspector', 'video'], ['comments', 'Comments', 'chat']]],
+  ['Create', [['titles', 'Title lab', 'title'], ['thumbs', 'Thumbnail lab', 'image'], ['describe', 'Description & tags', 'text'], ['script', 'Script', 'script'], ['check', 'Pre-publish check', 'check'], ['coach', 'Coach', 'spark']]],
   ['Track', [['ranks', 'Rank tracker', 'rank'], ['planner', 'Planner', 'plan'], ['saved', 'Saved', 'save']]],
   ['More', [['earnings', 'Earnings calculator', 'money'], ['settings', 'Settings', 'gear']]],
 ];

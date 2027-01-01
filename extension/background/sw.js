@@ -1,10 +1,13 @@
 import * as yt from '../lib/yt.js';
 import * as track from '../lib/track.js';
 import * as aiLib from '../lib/ai.js';
+import * as fresh from '../lib/fresh.js';
+import * as brief from '../lib/brief.js';
 import { parseTarget } from '../lib/format.js';
 
 const API = {
-  yt: { suggest: yt.suggest, search: yt.search, resolve: yt.resolve, video: yt.video, videos: yt.videos, watch: yt.watch, channel: yt.channel, baseline: yt.baseline, comments: yt.comments, rank: yt.rank, image: yt.image, pruneCache: yt.pruneCache },
+  yt: { suggest: yt.suggest, search: yt.search, resolve: yt.resolve, video: yt.video, videos: yt.videos, watch: yt.watch, channel: yt.channel, baseline: yt.baseline, comments: yt.comments, rank: yt.rank, image: yt.image, trends: yt.trends, pruneCache: yt.pruneCache },
+  live: { rules: fresh.rules, language: fresh.language, niche: brief.niche, internet: brief.internet, today: brief.today, launch: brief.launch, news: fresh.news, wiki: fresh.wiki, webVersion: yt.webVersion },
   ai: { ask: aiLib.ask },
   track: { add: track.add, remove: track.remove, refresh: track.refresh, refreshAll: track.refreshAll, addRank: track.addRank, checkRank: track.checkRank },
 };
@@ -38,10 +41,11 @@ const ready = chrome.declarativeNetRequest.updateDynamicRules({
   }],
 }).catch((e) => console.error('VidInk: header rule failed', e));
 
+const TIMERS = { refresh: [360, 5], ranks: [360, 12], prune: [720, 30], brief: [180, 2], launch: [60, 3] };
+const timers = async () => { for (const [name, [periodInMinutes, delayInMinutes]] of Object.entries(TIMERS)) if (!(await chrome.alarms.get(name))) chrome.alarms.create(name, { periodInMinutes, delayInMinutes }); };
+chrome.runtime.onStartup.addListener(timers); // browsers sometimes drop timers across restarts
 chrome.runtime.onInstalled.addListener(({ reason }) => {
-  chrome.alarms.create('refresh', { periodInMinutes: 360, delayInMinutes: 5 });
-  chrome.alarms.create('ranks', { periodInMinutes: 360, delayInMinutes: 12 });
-  chrome.alarms.create('prune', { periodInMinutes: 720, delayInMinutes: 30 });
+  timers();
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: 'kw', title: 'Research "%s" in VidInk', contexts: ['selection'] });
     chrome.contextMenus.create({ id: 'link', title: 'Inspect in VidInk', contexts: ['link'], targetUrlPatterns: ['https://www.youtube.com/*', 'https://youtu.be/*'] });
@@ -59,9 +63,11 @@ chrome.alarms.onAlarm.addListener(async ({ name }) => {
   if (name === 'refresh') return track.refreshAll();
   if (name === 'ranks') return track.checkRanks();
   if (name === 'prune') return yt.pruneCache();
+  if (name === 'brief') return brief.daily().catch((e) => console.warn('VidInk brief', e.message));
+  if (name === 'launch') return brief.launch().catch((e) => console.warn('VidInk launch', e.message));
 });
 chrome.notifications.onClicked.addListener((id) => {
   const [k, v] = id.split(':');
-  openApp(k === 'v' ? `video?id=${v}` : 'overview');
+  openApp(k === 'v' ? `video?id=${v}` : k === 'brief' ? 'trends' : 'overview');
   chrome.notifications.clear(id);
 });

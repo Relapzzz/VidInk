@@ -76,3 +76,11 @@ extension/
 test/unit       scoring and parsing
 test/e2e        loads the extension in Chromium against live YouTube
 ```
+
+## Version 1.3: staying useful without updates
+
+- **Live knowledge** (`lib/fresh.js`): Google News, Wikipedia, YouTube's web version and the Partner Program numbers are read from their sources, each with a fallback.
+- **Learning** (`lib/learn.js`): what works in a niche comes from this week's videos. A rank test drops differences that could be luck. Livestreams and videos in a script the channel doesn't use are left out.
+- **Daily brief and launch watch** (`lib/brief.js`): run on timers in the service worker.
+- **YouTube's own guidance** decides how advice is grouped: choose it, keep watching, enjoy it.
+- **Limits**: if YouTube changes its pages a lot, search and channel data need the free Data API key or a new version.

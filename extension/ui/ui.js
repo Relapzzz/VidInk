@@ -24,6 +24,7 @@ function add(el, kids) { for (const k of kids.flat(Infinity)) if (k != null && k
 export const put = (el, ...kids) => { el.replaceChildren(); add(el, kids); return el; };
 
 const ICONS = {
+  trend: 'M3 17l6-6 4 4 8-9M15 6h6v6', grow: 'M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 15c0-3.5 2.5-6 7-6 0 4-3 6-7 6z',
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', check: 'M5 12.5l4.5 4.5L19 7.5', audit: 'M9 4h6v3H9zM15 5h3v16H6V5h3M9 13l2 2 4-4', chart: 'M4 4v16h16M8 15l3.5-4 3 2.5L20 7',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', flame: 'M12 3c1 4 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.3 2 2.5C10.5 8.5 10.5 5.5 12 3z', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.900c.7.6 1 1.2 1 2.100h5c0-.9.3-1.5 1-2.100A6 6 0 0 0 12 3z',
   users: 'M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 20c.5-4 3-5.5 6.5-5.500s6 1.5 6.5 5.500M16 5.500a3.2 3.2 0 0 1 0 6M18 14.800c2 .7 3.2 2.3 3.5 5.2', video: 'M3 6h18v12H3zM10 9.500v5l4.5-2.500z', chat: 'M4 5h16v11H10l-5 4v-4H4z',

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "VidInk: free YouTube research and optimization",
   "short_name": "VidInk",
-  "version": "1.0.0",
-  "description": "Keyword scores, outliers, channel audits, rank tracking, title and thumbnail labs, and AI help for YouTube creators. Free and private.",
+  "version": "1.3.0",
+  "description": "Trends, growth tips, keyword scores, channel audits, rank tracking, title labs and AI help for YouTube creators. Free and private.",
   "minimum_chrome_version": "116",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_popup": "popup/popup.html", "default_title": "VidInk", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
@@ -13,17 +13,25 @@
     "https://www.youtube.com/*",
     "https://suggestqueries-clients6.youtube.com/*",
     "https://i.ytimg.com/*",
+    "https://trends.google.com/*",
+    "https://news.google.com/*",
+    "https://wikimedia.org/*",
+    "https://support.google.com/*",
     "https://www.googleapis.com/*",
     "https://youtubeanalytics.googleapis.com/*",
     "https://generativelanguage.googleapis.com/*",
-    "https://api.anthropic.com/*"
+    "https://api.anthropic.com/*",
+    "https://auth.openai.com/*",
+    "https://api.openai.com/*",
+    "http://127.0.0.1/*"
   ],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*"],
   "content_scripts": [
     { "matches": ["https://www.youtube.com/*"], "js": ["content/loader.js"], "run_at": "document_idle" },
     { "matches": ["https://studio.youtube.com/*"], "js": ["content/loader.js"], "run_at": "document_idle" }
   ],
   "web_accessible_resources": [
-    { "resources": ["content/*", "lib/*", "ui/*", "fonts/*", "icons/*"], "matches": ["https://www.youtube.com/*", "https://studio.youtube.com/*"] }
+    { "resources": ["content/*", "lib/*", "ui/*", "fonts/*", "icons/*"], "matches": ["https://www.youtube.com/*", "https://studio.youtube.com/*"] },
+    { "resources": ["app/signin.html"], "matches": ["https://*/*"] }
   ]
 }
