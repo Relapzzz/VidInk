@@ -1,0 +1,17 @@
+{
+  "name": "vidink",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free, private YouTube research and optimization toolkit (Chrome extension, Manifest V3)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/unit/*.test.js\"",
+    "test:e2e": "node test/e2e/run.js",
+    "icons": "node scripts/icons.js",
+    "pack": "node scripts/pack.js"
+  },
+  "devDependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^6.0.2",
+    "playwright": "^1.66.1"
+  }
+}

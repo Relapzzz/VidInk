@@ -1,0 +1,13 @@
+:host { display: block; font: 14px/1.45 var(--font); color: var(--ink); text-align: start; }
+.vi { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); border: 1px solid var(--line); border-radius: 12px; }
+.brandrow .brand { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; font-size: 16px; font-weight: 800; letter-spacing: -.02em; cursor: pointer; color: var(--ink); }
+.watch { margin-bottom: 20px; } .search { width: 340px; } .watch, .search { padding: 14px 16px 16px; }
+.watch.shut > :not(.brandrow), .search.shut > :not(.brandrow) { display: none; }
+.sum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; margin: 12px 0 14px; } .sum p { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; } .grid .stat > b { font-size: 18px; }
+.tabs { margin: 14px 0 12px; } .tabs button { padding: 7px 8px; font-size: 13px; }
+.scroll { max-height: 320px; overflow: auto; scrollbar-width: thin; } .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lines { display: grid; } .lines > * { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; } .lines > *:last-child { border: 0; } .lines button { border: 0; background: none; padding: 0; color: var(--blue); cursor: pointer; text-align: start; }
+.channel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; padding: 12px 18px; margin: 4px 0 14px; } .channel .stat > b { font-size: 17px; }
+.studio { position: fixed; z-index: 2200; right: 20px; top: 76px; bottom: 20px; width: 372px; box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; } .studio .brandrow { padding: 14px 16px 0; } .studio .body { flex: 1; overflow-y: auto; padding: 0 16px 18px; scrollbar-width: thin; } .studio > .tabs { margin: 10px 16px 14px; flex: none; }
+.launch { position: fixed; z-index: 2199; right: 22px; bottom: 22px; border: 0; background: none; } .launch .btn { box-shadow: var(--shadow); min-height: 42px; }

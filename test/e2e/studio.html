@@ -1,0 +1,7 @@
+<!doctype html><html><head><title>Channel content - YouTube Studio</title></head><body style="font:16px Roboto,Arial;padding:40px;max-width:700px">
+<!-- Mock of the Studio editor fields VidInk reads. Studio itself needs a signed-in channel. -->
+<div id="title-textarea"><div id="textbox" contenteditable="true" style="border:1px solid #aaa;padding:10px">my espresso video</div></div>
+<div id="description-textarea"><div id="textbox" contenteditable="true" style="border:1px solid #aaa;padding:10px;min-height:120px;white-space:pre-wrap">Trying a new machine.</div></div>
+<div id="tags-container"><span id="list"><ytcp-chip><span id="chip-text">espresso</span></ytcp-chip></span><input id="text-input"></div>
+<ytcp-commentbox><textarea id="reply"></textarea></ytcp-commentbox>
+<script>const i=document.querySelector('#text-input');i.addEventListener('input',()=>{while(i.value.includes(',')){const [a,...r]=i.value.split(',');i.value=r.join(',');if(a.trim()){const c=document.createElement('ytcp-chip');c.innerHTML='<span id="chip-text"></span>';c.firstChild.textContent=a.trim();document.querySelector('#list').append(c)}}})</script></body></html>
