@@ -85,4 +85,8 @@ npm run pack        # dist/: a store zip, and a "to-share" zip with install step
 
 Set `VIDINK_BROWSER=chromium` to run the browser tests in Playwright's Chromium instead of Edge. `PLAN.md` has the product and design decisions.
 
+## License
+
+All rights reserved. You may install and run VidInk for your own channels, but you may not copy, change, share or reuse its code without permission. See [LICENSE](LICENSE).
+
 Typeface: Schibsted Grotesk, SIL Open Font License (`extension/fonts/OFL.txt`).
